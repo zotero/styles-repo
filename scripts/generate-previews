@@ -38,8 +38,12 @@ $singleStyle = !empty($argv[1]) ? $argv[1] : false;
 
 $styles = Styles_Repo::getAllStyles();
 
-$independents = array();
 $dependents = array();
+// Names of existing styles, whose previews shouldn't be deleted even if generation fails
+$keep = array(
+	'independent' => array(),
+	'dependent' => array()
+);
 $previews = array();
 $lookup = array();
 
@@ -99,9 +103,11 @@ foreach ($styles as $style) {
 				'name' => $style['name'],
 				'parentName' => $parentName
 			);
+			$keep['dependent'][$name] = true;
 			continue;
 		}
 	}
+	$keep['independent'][$name] = true;
 	
 	if ($singleStyle && $name != $singleStyle) {
 		continue;
@@ -130,7 +136,6 @@ foreach ($styles as $style) {
 	Styles_Repo::setPreviewCombined($name, $previewCitations, $previewBib);
 	$previews[$name]['citation'] = $previewCitations;
 	$previews[$name]['bib'] = $previewBib;
-	$independents[$name] = true;
 }
 
 // Update dependents with parent previews
@@ -185,26 +190,25 @@ foreach ($dependents as $dependent) {
 	Styles_Repo::setPreviewCitations($name, $previewCitations, true);
 	Styles_Repo::setPreviewBibliography($name, $previewBib, true);
 	Styles_Repo::setPreviewCombined($name, $previewCitations, $previewBib, true);
-	$dependents[$name] = true;
 }
 
 if ($singleStyle) {
 	exit;
 }
 
-if (!$dependents && !$independents) {
+if (!$keep['dependent'] && !$keep['independent']) {
 	Styles::log("\nError generating previews");
 	exit;
 }
 
 //
-// Delete files we didn't just generate
+// Delete previews of styles that no longer exist
 //
 $dir = $previewCitationDir;
 if ($dh = opendir($dir)) {
 	while (($file = readdir($dh)) != false) {
 		if (preg_match('/^(.+)\.json$/', $file, $matches)) {
-			if (!in_array($matches[1], $independents)) {
+			if (!isset($keep['independent'][$matches[1]])) {
 				Styles::log("Deleting citation preview $file");
 				unlink($dir . $file);
 			}
@@ -216,7 +220,7 @@ $dir = $previewCitationDir . 'dependent/';
 if ($dh = opendir($dir)) {
 	while (($file = readdir($dh)) != false) {
 		if (preg_match('/^(.+)\.json$/', $file, $matches)) {
-			if (!in_array($matches[1], $dependents)) {
+			if (!isset($keep['dependent'][$matches[1]])) {
 				Styles::log("Deleting citation preview dependents/$file");
 				unlink($dir . $file);
 			}
@@ -228,7 +232,7 @@ $dir = $previewBibDir;
 if ($dh = opendir($dir)) {
 	while (($file = readdir($dh)) != false) {
 		if (preg_match('/^(.+)\.html$/', $file, $matches)) {
-			if (!in_array($matches[1], $independents)) {
+			if (!isset($keep['independent'][$matches[1]])) {
 				Styles::log("Deleting bib preview $file");
 				unlink($dir . $file);
 			}
@@ -240,7 +244,7 @@ $dir = $previewBibDir . 'dependent/';
 if ($dh = opendir($dir)) {
 	while (($file = readdir($dh)) != false) {
 		if (preg_match('/^(.+)\.html$/', $file, $matches)) {
-			if (!in_array($matches[1], $dependents)) {
+			if (!isset($keep['dependent'][$matches[1]])) {
 				Styles::log("Deleting bib preview dependents/$file");
 				unlink($dir . $file);
 			}
@@ -251,8 +255,8 @@ if ($dh = opendir($dir)) {
 $dir = $previewCombinedDir;
 if ($dh = opendir($dir)) {
 	while (($file = readdir($dh)) != false) {
-		if (preg_match('/^(.+)\.html$/', $file, $matches)) {
-			if (!in_array($matches[1], $independents)) {
+		if (preg_match('/^(.+)\.json$/', $file, $matches)) {
+			if (!isset($keep['independent'][$matches[1]])) {
 				Styles::log("Deleting combined preview $file");
 				unlink($dir . $file);
 			}
@@ -263,8 +267,8 @@ if ($dh = opendir($dir)) {
 $dir = $previewCombinedDir . 'dependent/';
 if ($dh = opendir($dir)) {
 	while (($file = readdir($dh)) != false) {
-		if (preg_match('/^(.+)\.html$/', $file, $matches)) {
-			if (!in_array($matches[1], $dependents)) {
+		if (preg_match('/^(.+)\.json$/', $file, $matches)) {
+			if (!isset($keep['dependent'][$matches[1]])) {
 				Styles::log("Deleting combined preview dependents/$file");
 				unlink($dir . $file);
 			}
