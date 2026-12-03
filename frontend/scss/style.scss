@@ -191,13 +191,16 @@ h2 {
 .drop.style-tooltip {
 	background: $popover-background-color;
 	border: 2px $popover-color solid;
+	box-sizing: border-box;
 	box-shadow: 1px 2px 4px 1px $popover-box-shadow-color;
 	color: $popover-color;
 	display: none;
 	margin-left: 40px;
-	max-width: 700px;
+	max-width: 722px;
 	min-width: 50px;
-	overflow: hidden;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	padding: 5px 9px;
 	position: absolute;
 	text-align: left;

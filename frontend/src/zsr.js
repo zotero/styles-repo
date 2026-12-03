@@ -90,6 +90,22 @@ function ZSR(container) {
 	});
 }
 
+// Gap in pixels to keep between a style preview and the edge of the window
+const TOOLTIP_MARGIN = 5;
+
+/**
+ * Limit the height of a style preview to the space available above or below its
+ * target, whichever is larger. Tether flips the preview to the other side of the
+ * target if it overflows the window, but doesn't check whether it fits there.
+ * @param {Drop} drop - Style preview to fit and reposition
+ */
+function fitTooltip(drop) {
+	let { top, bottom } = drop.target.getBoundingClientRect();
+	let available = Math.max(top, window.innerHeight - bottom) - TOOLTIP_MARGIN;
+	drop.drop.style.maxHeight = `${Math.max(available, 0)}px`;
+	drop.position();
+}
+
 /**
  * Mount vidom to the actual DOM element and attach event listeners
  * to fetch and display style previews on mouseover
@@ -100,6 +116,16 @@ ZSR.prototype.mount = function() {
 		var t0 = performance.now();
 	}
 	let ac = new AppComponent(this);
+
+	let fitOpenTooltips = () => {
+		Object.keys(this.tooltips).forEach(key => {
+			if(this.tooltips[key].isOpened()) {
+				fitTooltip(this.tooltips[key]);
+			}
+		});
+	};
+	window.addEventListener('scroll', fitOpenTooltips);
+	window.addEventListener('resize', fitOpenTooltips);
 
 	this.container.addEventListener('mouseover', ev => {
 		let element = ev.target;
@@ -116,8 +142,12 @@ ZSR.prototype.mount = function() {
 					content: 'Loading Preview...',
 					classes: 'style-tooltip',
 					openOn: 'hover',
-					closeDelay: 50
+					closeDelay: 50,
+					// Only the window should determine which side the preview opens on
+					constrainToScrollParent: false
 				});
+				let tooltip = this.tooltips[index];
+				tooltip.on('open', () => fitTooltip(tooltip));
 
 				let style = this.styles[index];
 				let previewUrl = `/styles-files/previews/combined/${style.dependent ? 'dependent/' : ''}${style.name}.json`;
@@ -131,7 +161,7 @@ ZSR.prototype.mount = function() {
 								+ '<h3>Bibliography</h3>'
 								+ preview.bibliography
 								+ '</div>';
-							this.tooltips[index].position();
+							fitTooltip(this.tooltips[index]);
 						});
 					}
 				});
