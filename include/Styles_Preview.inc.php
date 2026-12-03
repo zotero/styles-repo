@@ -227,7 +227,7 @@ class CSLPreview {
 			throw new Exception("Request timed out");
 		}
 		else if ($code == 404) {
-			throw new Exception("Invalid style", Z_ERROR_CITESERVER_INVALID_STYLE);
+			throw new Exception("Invalid style");
 		}
 		
 		return $response;
